@@ -1,0 +1,49 @@
+{% extends "admin/base.html" %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <style>
+        /* --- Custom Red Theme for Medical Store Management --- */
+        
+        /* 1. Header Background (Deep Red) */
+        #header {
+            background: #862d2dff; /* A rich, deep red */
+            color: #FFFFFF;
+        }
+
+        /* 2. Header Links and Site Title */
+        #site-name a, #user-tools a {
+            color: #FFCDD2; /* Very light pink/red for contrast */
+        }
+        #site-name a:hover, #user-tools a:hover {
+            color: #FFE0B2;
+        }
+
+        /* 3. Breadcrumbs Background (Slightly Lighter Red) */
+        div.breadcrumbs {
+            background: #b31515ff;
+            color: #FFFFFF;
+        }
+        div.breadcrumbs a {
+            color: #FFE0B2;
+        }
+
+        /* 4. Module/Box Headers (Medium Red) */
+        .module h2, .module caption, .inline-group h2 {
+            background: #E57373; 
+            color: #333; /* Keep text dark for readability */
+        }
+
+        /* 5. Primary Buttons (e.g., Save, Add) */
+        input[type=submit].default, .submit-row input.default {
+            background: #de4949ff; /* Darker primary button */
+            border-color: #D32F2F;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        input[type=submit].default:active, .submit-row input.default:active {
+            background: #B71C1C;
+        }
+    </style>
+{% endblock %}
+
+{% block title %}{{ title }} | Medical Store Management{% endblock %}

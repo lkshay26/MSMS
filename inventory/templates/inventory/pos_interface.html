@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Point of Sale (POS) System</title>
+    <style>
+        body { font-family: sans-serif; margin: 20px; background-color: #f4f7f6; }
+        .container { max-width: 1000px; margin: auto; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .nav-link { display: inline-block; margin-bottom: 10px; color: #00796b; text-decoration: none; font-weight: bold; }
+        .nav-link:hover { text-decoration: underline; }
+        h1, h2 { color: #00796b; border-bottom: 2px solid #e0f2f1; padding-bottom: 10px; margin-top: 20px; }
+        .msg { padding: 12px 15px; border-radius: 6px; margin: 12px 0; font-weight: bold; }
+        .msg-success { background-color: #e8f5e9; color: #1b5e20; border: 1px solid #a5d6a7; }
+        .msg-error { background-color: #ffebee; color: #b71c1c; border: 1px solid #ef9a9a; }
+        #search-container { margin-bottom: 20px; padding: 15px; background: #e0f2f1; border-radius: 8px; display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+        .search-field { flex: 1; min-width: 260px; }
+        #search-input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; margin-top: 5px; }
+        #quantity-input { padding: 10px; border: 1px solid #ccc; border-radius: 6px; width: 80px; margin-top: 5px; }
+        #search-results { list-style: none; padding: 0; margin: 4px 0 0; max-height: 200px; overflow-y: auto; border: 1px solid #eee; background: #fff; border-radius: 6px; }
+        #search-results:empty { border: none; }
+        #search-results li { padding: 10px; border-bottom: 1px solid #eee; cursor: pointer; transition: background-color 0.2s; }
+        #search-results li:hover { background-color: #f0f8ff; }
+        #search-results li.disabled { color: #888; background-color: #fafafa; cursor: not-allowed; }
+        button { background-color: #00bcd4; color: white; padding: 10px 15px; border: none; border-radius: 6px; cursor: pointer; transition: background-color 0.3s; }
+        button:hover { background-color: #0097a7; }
+        button:disabled { background-color: #b0bec5; cursor: not-allowed; }
+        #add-to-cart-btn { margin-top: 23px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #f4f4f4; }
+        #cart-total { font-weight: bold; font-size: 1.2em; color: #d32f2f; }
+        .complete-sale-btn { background-color: #4CAF50 !important; font-size: 1.1em; padding: 15px 30px; margin-top: 30px; }
+        .complete-sale-btn:hover { background-color: #388e3c !important; }
+        .remove-btn { background-color: #d32f2f; padding: 6px 10px; }
+        .remove-btn:hover { background-color: #b71c1c; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a class="nav-link" href="{% url 'inventory_dashboard' %}">&larr; Back to Dashboard</a>
+        <h1>💸 Point of Sale (POS) Interface</h1>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="msg {% if message.tags == 'success' %}msg-success{% else %}msg-error{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- Search Container -->
+        <div id="search-container">
+            <div class="search-field">
+                <label for="search-input">Search Medicine (Name, generic or Batch):</label>
+                <input type="text" id="search-input" placeholder="Type at least 3 characters..." oninput="searchMedicine(this.value)" autocomplete="off">
+                <ul id="search-results"></ul>
+            </div>
+            <div>
+                <label for="quantity-input">Quantity:</label><br>
+                <input type="number" id="quantity-input" placeholder="Qty" value="1" min="1">
+            </div>
+            <button type="button" id="add-to-cart-btn" onclick="addToCart()" disabled>Add to Cart</button>
+        </div>
+
+        <p id="error-message" style="color: red; font-weight: bold;"></p>
+
+        <!-- Cart Section -->
+        <div id="cart-section">
+            <h2>🛒 Cart (Total: ₹<span id="cart-total">0.00</span>)</h2>
+            <table id="cart-table">
+                <thead>
+                    <tr>
+                        <th>Medicine</th>
+                        <th>Price</th>
+                        <th>Qty</th>
+                        <th>Subtotal</th>
+                        <th>Remove</th>
+                    </tr>
+                </thead>
+                <tbody id="cart-body"></tbody>
+            </table>
+
+            <form id="payment-form" method="post" action="{% url 'payment_page' %}" onsubmit="return submitCartToPayment();">
+                {% csrf_token %}
+                <input type="hidden" name="item_data" id="item-data-input">
+                <button type="submit" class="complete-sale-btn">
+                    Proceed to Payment &rarr;
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let cart = {}; // { med_id: { name, price, qty, maxStock } }
+        let selectedMedicine = null;
+
+        function updateCartDisplay() {
+            const tableBody = document.getElementById('cart-body');
+            const cartTotalElement = document.getElementById('cart-total');
+            let grandTotal = 0;
+            tableBody.innerHTML = '';
+
+            for (const id in cart) {
+                const item = cart[id];
+                const subtotal = item.price * item.qty;
+                grandTotal += subtotal;
+
+                const row = tableBody.insertRow();
+
+                const nameCell = row.insertCell();
+                nameCell.textContent = item.name;
+
+                const priceCell = row.insertCell();
+                priceCell.textContent = `₹${item.price.toFixed(2)}`;
+
+                const qtyCell = row.insertCell();
+                const qtyInput = document.createElement('input');
+                qtyInput.type = 'number';
+                qtyInput.value = item.qty;
+                qtyInput.min = 1;
+                qtyInput.max = item.maxStock;
+                qtyInput.style.width = '70px';
+                qtyInput.onchange = () => updateQuantity(id, qtyInput.value);
+                qtyCell.appendChild(qtyInput);
+
+                const subCell = row.insertCell();
+                subCell.textContent = `₹${subtotal.toFixed(2)}`;
+
+                const removeCell = row.insertCell();
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'remove-btn';
+                removeBtn.textContent = 'X';
+                removeBtn.onclick = () => removeFromCart(id);
+                removeCell.appendChild(removeBtn);
+            }
+            cartTotalElement.textContent = grandTotal.toFixed(2);
+        }
+
+        function addToCart() {
+            if (!selectedMedicine) {
+                document.getElementById('error-message').textContent = 'Please select a medicine from the search results.';
+                return;
+            }
+
+            const medId = selectedMedicine.id;
+            const medQty = parseInt(document.getElementById('quantity-input').value, 10);
+            const maxStock = parseInt(selectedMedicine.quantity, 10);
+            const unitPrice = parseFloat(selectedMedicine.unit_price);
+
+            if (Number.isNaN(medQty) || medQty <= 0) {
+                document.getElementById('error-message').textContent = 'Quantity must be a positive number.';
+                return;
+            }
+
+            const currentCartQty = cart[medId] ? cart[medId].qty : 0;
+            if (currentCartQty + medQty > maxStock) {
+                document.getElementById('error-message').textContent =
+                    `Error: Cannot add ${medQty}. Max available stock is ${maxStock} (in cart: ${currentCartQty}).`;
+                return;
+            }
+
+            document.getElementById('error-message').textContent = '';
+
+            if (cart[medId]) {
+                cart[medId].qty += medQty;
+            } else {
+                cart[medId] = {
+                    name: selectedMedicine.name,
+                    price: unitPrice,
+                    qty: medQty,
+                    maxStock: maxStock
+                };
+            }
+
+            updateCartDisplay();
+            document.getElementById('search-input').value = '';
+            document.getElementById('search-results').innerHTML = '';
+            document.getElementById('quantity-input').value = 1;
+            document.getElementById('add-to-cart-btn').disabled = true;
+            selectedMedicine = null;
+            document.getElementById('search-input').focus();
+        }
+
+        function updateQuantity(id, newQtyVal) {
+            const newQty = parseInt(newQtyVal, 10);
+            const item = cart[id];
+
+            if (Number.isNaN(newQty) || newQty <= 0) {
+                removeFromCart(id);
+                return;
+            }
+
+            if (newQty > item.maxStock) {
+                document.getElementById('error-message').textContent =
+                    `Error: Quantity for ${item.name} exceeds available stock (${item.maxStock}).`;
+                item.qty = item.maxStock;
+            } else {
+                document.getElementById('error-message').textContent = '';
+                item.qty = newQty;
+            }
+            updateCartDisplay();
+        }
+
+        function removeFromCart(id) {
+            delete cart[id];
+            updateCartDisplay();
+        }
+
+        function selectItem(item) {
+            selectedMedicine = item;
+            document.getElementById('search-input').value = `${item.name} (Batch: ${item.batch_no})`;
+            document.getElementById('search-results').innerHTML = '';
+            document.getElementById('add-to-cart-btn').disabled = false;
+            document.getElementById('quantity-input').max = item.quantity;
+            document.getElementById('quantity-input').focus();
+        }
+
+        // --- AJAX Search Function (uses /api/search_medicine/) ---
+        let searchTimer;
+        function searchMedicine(query) {
+            clearTimeout(searchTimer);
+            const resultsList = document.getElementById('search-results');
+            resultsList.innerHTML = '';
+            document.getElementById('add-to-cart-btn').disabled = true;
+            selectedMedicine = null;
+
+            const trimmed = query.trim();
+            if (trimmed.length < 2) {
+                return;
+            }
+
+            searchTimer = setTimeout(async () => {
+                const response = await fetch(`/api/search_medicine/?q=${encodeURIComponent(trimmed)}`);
+                if (!response.ok) {
+                    return;
+                }
+
+                const results = await response.json();
+                resultsList.innerHTML = '';
+
+                if (results.length === 0) {
+                    const li = document.createElement('li');
+                    li.className = 'disabled';
+                    li.textContent = 'No medicines found.';
+                    resultsList.appendChild(li);
+                    return;
+                }
+
+                results.forEach(item => {
+                    const li = document.createElement('li');
+                    const priceText = parseFloat(item.unit_price).toFixed(2);
+                    const genericPart = item.generic_name ? ` [${item.generic_name}]` : '';
+                    const expText = item.expiry_date ? ` | Exp: ${item.expiry_date}` : '';
+
+                    if (item.is_expired) {
+                        li.className = 'disabled';
+                        li.style.color = '#b71c1c';
+                        li.textContent = `${item.name}${genericPart} (Batch: ${item.batch_no})${expText} - EXPIRED (Blocked)`;
+                    } else if (item.quantity <= 0) {
+                        li.className = 'disabled';
+                        li.textContent = `${item.name}${genericPart} (Batch: ${item.batch_no}) - ₹${priceText} - Out of Stock`;
+                    } else {
+                        li.textContent = `${item.name}${genericPart} (Batch: ${item.batch_no}) - ₹${priceText} | Qty: ${item.quantity}${expText}`;
+                        li.onclick = () => selectItem(item);
+                    }
+                    resultsList.appendChild(li);
+                });
+            }, 300);
+        }
+
+        // --- Submit Cart to Payment Page ---
+        function submitCartToPayment() {
+            const ids = Object.keys(cart);
+            if (ids.length === 0) {
+                document.getElementById('error-message').textContent = 'The cart is empty!';
+                return false;
+            }
+            document.getElementById('error-message').textContent = '';
+
+            const saleItems = ids.map(id => ({
+                id: parseInt(id, 10),
+                qty: cart[id].qty
+            }));
+            document.getElementById('item-data-input').value = JSON.stringify(saleItems);
+            return true;
+        }
+
+        updateCartDisplay();
+    </script>
+</body>
+</html>

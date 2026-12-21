@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Add New Stock</title>
+    <style>
+        body { font-family: sans-serif; margin: 20px; background-color: #f4f7f6; }
+        .container { max-width: 700px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        h1 { color: #00796b; border-bottom: 2px solid #e0f2f1; padding-bottom: 10px; margin-bottom: 30px; }
+        form div { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #333; }
+        input[type="text"], input[type="number"], input[type="date"], select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box; /* Ensures padding doesn't affect overall width */
+        }
+        textarea { resize: vertical; height: 100px; }
+        button { background-color: #00bcd4; color: white; padding: 12px 20px; border: none; border-radius: 6px; cursor: pointer; transition: background-color 0.3s; font-size: 1.05em; }
+        button:hover { background-color: #0097a7; }
+        .errorlist { color: red; list-style: none; padding-left: 0; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>➕ Add New Medicine Stock</h1>
+
+        <form method="post">
+            {% csrf_token %}
+
+            <!-- Display non-field errors first -->
+            {% if form.non_field_errors %}
+                <div class="errorlist">
+                    {% for error in form.non_field_errors %}
+                        <p>{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <!-- Iterate through form fields for cleaner rendering -->
+            {% for field in form %}
+                <div>
+                    <label for="{{ field.id_for_label }}">{{ field.label }}:</label>
+                    {{ field }}
+                    {% if field.help_text %}
+                        <small style="color: #666;">{{ field.help_text }}</small>
+                    {% endif %}
+                    {% for error in field.errors %}
+                        <p class="errorlist">{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+            
+            <button type="submit">Save Medicine</button>
+            <a href="{% url 'inventory_dashboard' %}" style="margin-left: 15px; color: #00796b;">Cancel</a>
+        </form>
+    </div>
+
+</body>
+</html>

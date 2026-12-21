@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Invoice {{ sale.invoice_number }} - Medical Store Management</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f7f6;
+            color: #222;
+        }
+        .flash-msg {
+            max-width: 780px;
+            margin: 0 auto 14px;
+            padding: 12px 16px;
+            border-radius: 6px;
+            background-color: #e8f5e9;
+            color: #1b5e20;
+            border: 1px solid #a5d6a7;
+            font-weight: bold;
+        }
+        .flash-msg.info {
+            background-color: #e3f2fd;
+            color: #0d47a1;
+            border-color: #90caf9;
+        }
+        .action-bar {
+            max-width: 780px;
+            margin: 0 auto 16px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 10px 18px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: bold;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+        }
+        .btn-print { background-color: #00796b; color: #fff; }
+        .btn-print:hover { background-color: #005b4f; }
+        .btn-new { background-color: #4CAF50; color: #fff; }
+        .btn-new:hover { background-color: #388e3c; }
+        .btn-dash { background-color: #fff; color: #333; border: 1px solid #bbb; }
+        .btn-dash:hover { background-color: #f0f0f0; }
+
+        .invoice-card {
+            max-width: 780px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 32px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+        .invoice-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 2px solid #00796b;
+            padding-bottom: 16px;
+            margin-bottom: 20px;
+        }
+        .store-title { margin: 0; color: #00796b; font-size: 24px; }
+        .store-sub { margin: 4px 0 0; color: #555; font-size: 13px; }
+        .invoice-meta-top { text-align: right; font-size: 14px; }
+        .invoice-meta-top h2 { margin: 0 0 6px; font-size: 20px; color: #222; }
+
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            background: #f4f7f6;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 13px;
+        }
+        .meta-label { color: #666; font-size: 11px; text-transform: uppercase; display: block; margin-bottom: 3px; }
+        .meta-value { font-weight: bold; font-size: 14px; color: #222; }
+
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        th, td { padding: 10px 8px; border-bottom: 1px solid #ddd; font-size: 14px; text-align: left; }
+        th { background-color: #e0f2f1; color: #004d40; }
+        .num { text-align: right; }
+
+        .totals-wrap { display: flex; justify-content: flex-end; }
+        .totals-table { width: 320px; border-collapse: collapse; }
+        .totals-table td { padding: 7px 8px; border-bottom: 1px solid #eee; font-size: 14px; }
+        .totals-table tr.grand-total td {
+            font-size: 18px;
+            font-weight: bold;
+            color: #00796b;
+            border-top: 2px solid #00796b;
+            border-bottom: 2px solid #00796b;
+            padding: 10px 8px;
+        }
+
+        .policy-box {
+            margin-top: 26px;
+            padding: 12px 16px;
+            border: 1.5px solid #b71c1c;
+            border-radius: 6px;
+            background-color: #fff8f8;
+            font-size: 12px;
+            color: #333;
+        }
+        .policy-box strong.policy-heading {
+            color: #b71c1c;
+            display: block;
+            margin-bottom: 6px;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .policy-box ul {
+            margin: 0;
+            padding-left: 18px;
+            line-height: 1.5;
+        }
+
+        .invoice-footer {
+            margin-top: 18px;
+            padding-top: 12px;
+            border-top: 1px dashed #ccc;
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+        }
+
+        @media print {
+            @page { margin: 12mm; }
+            body { background: #fff; margin: 0; }
+            .no-print { display: none !important; }
+            .invoice-card {
+                max-width: 100%;
+                padding: 0;
+                border-radius: 0;
+                box-shadow: none;
+            }
+            th { background-color: #f0f0f0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .meta-grid { background-color: #f7f7f7 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .policy-box { background-color: #fff !important; border-color: #000; }
+            .policy-box strong.policy-heading { color: #000; }
+        }
+    </style>
+</head>
+<body>
+    {% if messages %}
+        <div class="no-print">
+            {% for message in messages %}
+                <div class="flash-msg {% if message.tags == 'info' %}info{% endif %}">{{ message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="action-bar no-print">
+        <button type="button" class="btn btn-print" onclick="window.print();">Print / Save PDF</button>
+        <a class="btn btn-new" href="{% url 'process_sale' %}">+ New Sale (POS)</a>
+        <a class="btn btn-dash" href="{% url 'inventory_dashboard' %}">&larr; Back to Dashboard</a>
+    </div>
+
+    <div class="invoice-card">
+        <div class="invoice-header">
+            <div>
+                <h1 class="store-title">Medical Store Management System</h1>
+                <p class="store-sub">Pharmacy Retail Cash Memo / Invoice</p>
+            </div>
+            <div class="invoice-meta-top">
+                <h2>INVOICE</h2>
+                <div><strong>Invoice No:</strong> {{ sale.invoice_number }}</div>
+                <div><strong>Date:</strong> {{ sale.sale_date|date:"d M Y, h:i A" }}</div>
+            </div>
+        </div>
+
+        <div class="meta-grid">
+            <div>
+                <span class="meta-label">Cashier</span>
+                <span class="meta-value">
+                    {% if sale.cashier %}
+                        {{ sale.cashier.get_full_name|default:sale.cashier.username }}
+                    {% else %}
+                        N/A
+                    {% endif %}
+                </span>
+            </div>
+            <div>
+                <span class="meta-label">Payment Method</span>
+                <span class="meta-value">{{ sale.get_payment_method_display }}</span>
+            </div>
+            <div>
+                <span class="meta-label">Total Items / Units</span>
+                <span class="meta-value">{{ sale_items|length }} item{{ sale_items|length|pluralize }} ({{ total_units }} unit{{ total_units|pluralize }})</span>
+            </div>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Medicine</th>
+                    <th>Batch No</th>
+                    <th>Expiry</th>
+                    <th class="num">Qty</th>
+                    <th class="num">Rate (₹)</th>
+                    <th class="num">Amount (₹)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in sale_items %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ item.medicine_name|default:item.medicine.name }}</td>
+                    <td>{{ item.batch_no|default:item.medicine.batch_no }}</td>
+                    <td>{{ item.expiry_date|default:item.medicine.expiry_date|date:"Y-m-d" }}</td>
+                    <td class="num">{{ item.quantity_sold }}</td>
+                    <td class="num">{{ item.price_at_sale|floatformat:2 }}</td>
+                    <td class="num">{{ item.subtotal|floatformat:2 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="totals-wrap">
+            <table class="totals-table">
+                <tr class="grand-total">
+                    <td>Grand Total</td>
+                    <td class="num">₹{{ sale.total_amount|floatformat:2 }}</td>
+                </tr>
+                {% if sale.payment_method == 'cash' %}
+                <tr>
+                    <td>Cash Received</td>
+                    <td class="num">₹{{ sale.amount_paid|floatformat:2 }}</td>
+                </tr>
+                <tr>
+                    <td>Change Returned</td>
+                    <td class="num">₹{{ sale.change_due|floatformat:2 }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td>Amount Paid ({{ sale.get_payment_method_display }})</td>
+                    <td class="num">₹{{ sale.amount_paid|floatformat:2 }}</td>
+                </tr>
+                {% endif %}
+            </table>
+        </div>
+
+        <div class="policy-box">
+            <strong class="policy-heading">Terms &amp; Conditions — No Exchange / No Return Policy</strong>
+            <ul>
+                <li><strong>No Exchange / No Return:</strong> Medicines once sold will not be exchanged, returned, or refunded.</li>
+                <li><strong>Check at Counter:</strong> Please verify medicine name, batch number, expiry date, quantity, and seal integrity before leaving the counter.</li>
+                <li><strong>Storage:</strong> Store medicines as directed on the label, away from heat, moisture, and direct sunlight, and out of reach of children.</li>
+            </ul>
+        </div>
+
+        <div class="invoice-footer">
+            This is a computer-generated invoice ({{ sale.invoice_number }}). Thank you for your purchase!
+        </div>
+    </div>
+</body>
+</html>

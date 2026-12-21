@@ -1,0 +1,241 @@
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Pharmacy Management Dashboard</title>
+    <style>
+        body { font-family: sans-serif; margin: 20px; background-color: #e8f5e9; color: #333; }
+        .container { max-width: 1200px; margin: auto; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 8px 20px rgba(0,0,0,0.15); }
+        h1 { color: #004d40; border-bottom: 3px solid #b2dfdb; padding-bottom: 15px; margin-bottom: 30px; font-size: 2em; }
+        h2 { color: #00796b; margin-top: 30px; border-left: 5px solid #009688; padding-left: 10px; }
+        .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: #f0fdfa; padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); text-align: center; }
+        .stat-card h3 { color: #4db6ac; margin-top: 0; font-size: 1em; }
+        .stat-card p { font-size: 1.8em; font-weight: bold; margin: 5px 0; }
+        
+        .action-links a { display: inline-block; background-color: #009688; color: white; padding: 10px 15px; border-radius: 8px; text-decoration: none; margin-right: 15px; transition: background-color 0.3s; }
+        .action-links a:hover { background-color: #00796b; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #e0f2f1; color: #004d40; }
+        .low-stock-row { background-color: #ffebee; } /* Light red for urgency */
+        .expired-row { background-color: #ffcdd2; color: #b71c1c; font-weight: bold; } /* Darker red for expired */
+
+        .warning-section { border: 1px solid #ffab91; background-color: #fff3e0; padding: 20px; border-radius: 10px; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🏥 Pharmacy Management Dashboard</h1>
+        
+        <div class="action-links">
+            <a href="{% url 'add_medicine' %}">➕ Add New Stock</a>
+            <a href="{% url 'process_sale' %}">💸 Process New Sale (POS)</a>
+            <a href="{% url 'logout' %}">🚪 Logout</a>
+        </div>
+        
+        <!-- 1. Key Metrics Section: Inventory and Sales Overview -->
+        <h2>Key Performance Indicators</h2>
+        <div class="stat-grid">
+            <!-- Inventory Metrics -->
+            <div class="stat-card">
+                <h3>Total Unique Items</h3>
+                <p>{{ total_unique_items }}</p>
+            </div>
+            <div class="stat-card">
+                <h3>Total Qty in Stock</h3>
+                <p>{{ total_quantity_in_stock }} units</p>
+            </div>
+            <div class="stat-card">
+                <h3>Total Inventory Value</h3>
+                <p>₹{{ total_inventory_value|floatformat:2 }}</p>
+            </div>
+            
+            <!-- Sales Metrics -->
+            <div class="stat-card" style="background: #e1f5fe;">
+                <h3>Today's Sales Revenue</h3>
+                <p style="color: #0288d1;">₹{{ daily_sales|floatformat:2 }}</p>
+            </div>
+            <div class="stat-card" style="background: #e1f5fe;">
+                <h3>Weekly Sales Revenue</h3>
+                <p style="color: #0288d1;">₹{{ weekly_sales|floatformat:2 }}</p>
+            </div>
+        </div>
+
+        <!-- 2. Warnings Section -->
+        {% if low_stock_count > 0 or expiring_count > 0 %}
+            <h2>🚨 Action Required: Warnings</h2>
+            <div class="warning-section">
+                <!-- Low Stock -->
+                {% if low_stock_count > 0 %}
+                    <h3>⚠️ Low Stock ({{ low_stock_count }} items)</h3>
+                    <ul>
+                        {% for item in low_stock %}
+                            <li style="color: #d32f2f; font-weight: bold;">{{ item.name }} (Batch: {{ item.batch_no }}) - Only {{ item.quantity }} left.</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+
+                <!-- Expiring Soon -->
+                {% if expiring_count > 0 %}
+                    <h3>🗓️ Expiring/Expired ({{ expiring_count }} items)</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Medicine</th>
+                                <th>Batch No</th>
+                                <th>Expiry Date</th>
+                                <th>Qty</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in expiring_soon %}
+                                <tr {% if item.expiry_date|date:"Y-m-d" < "today"|date:"Y-m-d" %}class="expired-row"{% else %}style="color: orange;"{% endif %}>
+                                    <td>{{ item.name }}</td>
+                                    <td>{{ item.batch_no }}</td>
+                                    <td>{{ item.expiry_date|date:"F d, Y" }}</td>
+                                    <td>{{ item.quantity }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        <!-- 3. Sales Analysis: Top Selling -->
+        <h2>⭐ Top 5 Selling Items (Last 30 Days)</h2>
+        {% if top_selling %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Medicine Name</th>
+                        <th>Total Units Sold</th>
+                        <th>Total Revenue Generated</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in top_selling %}
+                        <tr>
+                            <td>{{ item.medicine__name }}</td>
+                            <td>{{ item.total_qty_sold }}</td>
+                            <td>₹{{ item.total_revenue|floatformat:2 }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>No sales data available for the last 30 days.</p>
+        {% endif %}
+        
+        <!-- 4. Full Inventory List -->
+        <h2>📦 Full Inventory List</h2>
+        <table>
+             <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Batch No</th>
+                    <th>Generic Name</th>
+                    <th>Price (₹)</th>
+                    <th>Quantity</th>
+                    <th>Expiry Date</th>
+                    <th>Supplier</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in all_medicines %}
+                    <tr {% if item.quantity <= 50 %}class="low-stock-row"{% endif %}>
+                        <td>{{ item.name }}</td>
+                        <td>{{ item.batch_no }}</td>
+                        <td>{{ item.generic_name }}</td>
+                        <td>{{ item.unit_price|floatformat:2 }}</td>
+                        <td>{{ item.quantity }}</td>
+                        <td>{{ item.expiry_date|date:"Y-m-d" }}</td>
+                        <td>{{ item.supplier.name }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+    </div>
+
+</body>
+</html>
+
+
+{% comment %} <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Pharmacy Management Dashboard</title>
+    </head>
+<body>
+
+    <h1>🛒 Pharmacy Inventory Dashboard</h1>
+    
+    <section>
+        <h2>Key Statistics</h2>
+        <div style="display: flex; gap: 20px;">
+            <div>
+                <h3>Total Unique Items</h3>
+                <p>{{ total_items }}</p>
+            </div>
+            <div>
+                <h3>Total Quantity in Stock</h3>
+                <p>{{ total_quantity }} units</p>
+            </div>
+            <div>
+                <h3 style="color: red;">⚠️ Low Stock Items</h3>
+                <p>{{ low_stock_count }} items</p>
+            </div>
+            <div>
+                <h3 style="color: orange;">🗓️ Expiring Soon</h3>
+                <p>{{ expiring_count }} items</p>
+            </div>
+        </div>
+        <a href="{% url 'add_medicine' %}">➕ Add New Stock</a>
+        <a href="{% url 'process_sale' %}">💸 Process New Sale (POS)</a>
+    </section>
+
+    <hr>
+    
+    {% if low_stock_count > 0 %}
+        <h2>🚨 Action Required: Low Stock</h2>
+        <ul>
+            {% for item in low_stock %}
+                <li>{{ item.name }} (Batch: {{ item.batch_no }}) - Only **{{ item.quantity }}** left.</li>
+            {% endfor %}
+        </ul>
+        <hr>
+    {% endif %}
+
+    {% if expiring_count > 0 %}
+        <h2>⏳ Warning: Expiring Soon</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Medicine Name</th>
+                    <th>Batch No</th>
+                    <th>Expiry Date</th>
+                    <th>Current Qty</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in expiring_soon %}
+                    <tr {% if item.expiry_date|date:"Y-m-d" < "today"|date:"Y-m-d" %}style="background-color: #fdd;"{% endif %}>
+                        <td>{{ item.name }}</td>
+                        <td>{{ item.batch_no }}</td>
+                        <td>{{ item.expiry_date|date:"F d, Y" }}</td>
+                        <td>{{ item.quantity }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <hr>
+    {% endif %}
+
+    <h2>📦 Full Inventory</h2>
+    </body>
+</html> {% endcomment %}

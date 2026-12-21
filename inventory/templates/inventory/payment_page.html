@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Payment Confirmation - Medical Store Management</title>
+    <style>
+        body { font-family: sans-serif; margin: 20px; background-color: #f4f7f6; }
+        .container { max-width: 850px; margin: auto; background: white; padding: 24px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        h1, h2 { color: #00796b; border-bottom: 2px solid #e0f2f1; padding-bottom: 10px; margin-top: 16px; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0 22px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #f4f4f4; }
+        .total-row td { font-weight: bold; font-size: 1.2em; color: #d32f2f; background-color: #fafafa; border-top: 2px solid #ccc; }
+        .payment-box { background: #e0f2f1; padding: 20px; border-radius: 8px; }
+        .method-group { display: flex; gap: 20px; margin: 10px 0 18px; font-size: 1.05em; }
+        .method-group label { cursor: pointer; }
+        #amount-paid { font-size: 1.2em; padding: 10px; width: 220px; border: 1px solid #ccc; border-radius: 6px; margin-top: 6px; }
+        #change-due-display { font-size: 1.9em; font-weight: bold; color: #1b5e20; margin: 18px 0; }
+        #change-due-display.short { color: #d32f2f; }
+        .actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 18px; }
+        .btn-confirm { background-color: #4CAF50; color: white; font-size: 1.1em; padding: 14px 26px; border: none; border-radius: 6px; cursor: pointer; }
+        .btn-confirm:hover { background-color: #388e3c; }
+        .btn-confirm:disabled { background-color: #9e9e9e; cursor: not-allowed; }
+        .btn-secondary { background-color: #ffffff; color: #333; padding: 12px 18px; border: 1px solid #bbb; border-radius: 6px; cursor: pointer; text-decoration: none; font-size: 0.95em; }
+        .btn-secondary:hover { background-color: #f4f4f4; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💳 Payment Confirmation</h1>
+
+        <h2>Order Summary</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Medicine</th>
+                    <th>Batch No</th>
+                    <th>Expiry</th>
+                    <th>Unit Price</th>
+                    <th>Qty</th>
+                    <th>Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in cart_summary %}
+                <tr>
+                    <td>{{ item.name }}</td>
+                    <td>{{ item.batch_no }}</td>
+                    <td>{{ item.expiry_date|date:"Y-m-d" }}</td>
+                    <td>₹{{ item.unit_price|floatformat:2 }}</td>
+                    <td>{{ item.qty }}</td>
+                    <td>₹{{ item.subtotal|floatformat:2 }}</td>
+                </tr>
+                {% endfor %}
+                <tr class="total-row">
+                    <td colspan="5" style="text-align: right;">Grand Total:</td>
+                    <td id="grand-total" data-total="{{ grand_total|floatformat:2 }}">₹{{ grand_total|floatformat:2 }}</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="payment-box">
+            <form method="post" action="{% url 'process_sale' %}" id="confirm-form">
+                {% csrf_token %}
+                <input type="hidden" name="item_data" value="{{ item_data_json }}">
+                <input type="hidden" name="checkout_token" value="{{ checkout_token }}">
+                
+                <label><strong>Select Payment Method:</strong></label>
+                <div class="method-group">
+                    <label><input type="radio" name="payment_method" value="cash" checked> Cash</label>
+                    <label><input type="radio" name="payment_method" value="upi"> UPI</label>
+                    <label><input type="radio" name="payment_method" value="card"> Card</label>
+                </div>
+
+                <div id="cash-section">
+                    <label for="amount-paid"><strong>Cash Received (₹):</strong></label><br>
+                    <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        id="amount-paid"
+                        name="amount_paid"
+                        value="{{ grand_total|floatformat:2 }}"
+                        required
+                    >
+                </div>
+
+                <div id="change-due-display">Change Due: ₹0.00</div>
+
+                <div class="actions">
+                    <button type="submit" class="btn-confirm" id="confirm-btn">Confirm Payment &amp; Complete Sale</button>
+                    <button type="button" class="btn-secondary" onclick="window.history.back();">&larr; Back to Edit Cart</button>
+                    <a class="btn-secondary" href="{% url 'process_sale' %}">Cancel Sale</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const grandTotalPaise = Math.round(
+            parseFloat(document.getElementById('grand-total').dataset.total) * 100
+        );
+        const methodRadios = document.querySelectorAll('input[name="payment_method"]');
+        const cashSection = document.getElementById('cash-section');
+        const amountInput = document.getElementById('amount-paid');
+        const changeDisplay = document.getElementById('change-due-display');
+        const confirmBtn = document.getElementById('confirm-btn');
+        const confirmForm = document.getElementById('confirm-form');
+
+        function updatePaymentState() {
+            const selectedMethod = document.querySelector('input[name="payment_method"]:checked').value;
+
+            if (selectedMethod !== 'cash') {
+                cashSection.style.display = 'none';
+                amountInput.required = false;
+                changeDisplay.classList.remove('short');
+                changeDisplay.textContent = `Exact Payment (${selectedMethod.toUpperCase()}): ₹${(grandTotalPaise / 100).toFixed(2)} | Change Due: ₹0.00`;
+                confirmBtn.disabled = false;
+                return;
+            }
+
+            cashSection.style.display = 'block';
+            amountInput.required = true;
+
+            const rawVal = parseFloat(amountInput.value);
+            if (!Number.isFinite(rawVal) || rawVal < 0) {
+                changeDisplay.classList.add('short');
+                changeDisplay.textContent = 'Enter a valid cash amount';
+                confirmBtn.disabled = true;
+                return;
+            }
+
+            const paidPaise = Math.round(rawVal * 100);
+            const diffPaise = paidPaise - grandTotalPaise;
+
+            if (diffPaise < 0) {
+                changeDisplay.classList.add('short');
+                changeDisplay.textContent = `Amount Short by: ₹${(Math.abs(diffPaise) / 100).toFixed(2)}`;
+                confirmBtn.disabled = true;
+            } else {
+                changeDisplay.classList.remove('short');
+                changeDisplay.textContent = `Change Due: ₹${(diffPaise / 100).toFixed(2)}`;
+                confirmBtn.disabled = false;
+            }
+        }
+
+        methodRadios.forEach(r => r.addEventListener('change', updatePaymentState));
+        amountInput.addEventListener('input', updatePaymentState);
+        confirmForm.addEventListener('submit', () => {
+            confirmBtn.disabled = true;
+            confirmBtn.textContent = 'Processing...';
+        });
+
+        updatePaymentState();
+    </script>
+</body>
+</html>
