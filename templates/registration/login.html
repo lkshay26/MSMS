@@ -1,48 +1,451 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Login - Medical Store System</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff Login — MSMS | Medical Store Management Software</title>
+  <style>
+    :root {
+      --navy: #0B1F3A;
+      --navy-mid: #13315C;
+      --red: #CE2020;
+      --red-dark: #AE1A1A;
+      --bg: #EEF2F7;
+      --surface: #FFFFFF;
+      --text: #0F172A;
+      --muted: #5A6B82;
+      --border: #CBD5E1;
+      --error-bg: #FEF2F2;
+      --error-border: #FECACA;
+      --error-text: #991B1B;
+      --info-bg: #F0F5FB;
+      --info-border: #C7D7EA;
+      --info-text: #1E3A5F;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(206, 32, 32, 0.08), transparent 42%),
+        radial-gradient(circle at bottom right, rgba(11, 31, 58, 0.12), transparent 48%),
+        var(--bg);
+    }
+
+    .login-shell {
+      width: 100%;
+      max-width: 880px;
+      min-height: 490px;
+      display: grid;
+      grid-template-columns: 1fr 1.05fr;
+      background: var(--surface);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(11, 31, 58, 0.16);
+      border: 1px solid rgba(11, 31, 58, 0.08);
+    }
+
+    /* Left Brand Panel */
+    .brand-panel {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 48px 36px;
+      color: #FFFFFF;
+      background: linear-gradient(160deg, var(--navy) 0%, var(--navy-mid) 100%);
+      overflow: hidden;
+    }
+
+    .brand-panel::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+      background: var(--red);
+    }
+
+    .brand-panel::after {
+      content: "";
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      border: 36px solid rgba(255, 255, 255, 0.03);
+      bottom: -110px;
+      right: -95px;
+      pointer-events: none;
+    }
+
+    .logo-badge {
+      width: 104px;
+      height: 104px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #FFFFFF;
+      border-radius: 22px;
+      margin-bottom: 22px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25);
+    }
+
+    .brand-acronym {
+      font-size: 2.35rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      line-height: 1.1;
+      color: #FFFFFF;
+      margin-bottom: 8px;
+    }
+
+    .brand-full {
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.82);
+      max-width: 260px;
+      line-height: 1.45;
+    }
+
+    .brand-divider {
+      width: 48px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--red);
+      margin: 22px auto 18px;
+    }
+
+    .brand-caption {
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: rgba(255, 255, 255, 0.72);
+      max-width: 270px;
+    }
+
+    /* Right Form Panel */
+    .form-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 48px 44px;
+      background: var(--surface);
+    }
+
+    .form-heading {
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+
+    .form-subheading {
+      font-size: 0.93rem;
+      color: var(--muted);
+      margin-bottom: 26px;
+    }
+
+    .alert {
+      padding: 11px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      margin-bottom: 20px;
+    }
+
+    .alert-error {
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      color: var(--error-text);
+    }
+
+    .alert-info {
+      background: var(--info-bg);
+      border: 1px solid var(--info-border);
+      color: var(--info-text);
+    }
+
+    .field {
+      margin-bottom: 18px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.87rem;
+      font-weight: 600;
+      color: var(--navy);
+      margin-bottom: 7px;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 0.96rem;
+      font-family: inherit;
+      color: var(--text);
+      background: #FFFFFF;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .field input.has-toggle {
+      padding-right: 46px;
+    }
+
+    .field input:focus {
+      border-color: var(--navy);
+      box-shadow: 0 0 0 3px rgba(11, 31, 58, 0.12);
+    }
+
+    .toggle-password {
+      position: absolute;
+      top: 50%;
+      right: 10px;
+      transform: translateY(-50%);
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+
+    .toggle-password:hover {
+      color: var(--navy);
+      background: #F1F5F9;
+    }
+
+    .toggle-password:focus-visible {
+      outline: 2px solid var(--navy);
+      outline-offset: 1px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      margin-top: 8px;
+      padding: 13px 18px;
+      font-size: 0.98rem;
+      font-weight: 600;
+      font-family: inherit;
+      color: #FFFFFF;
+      background: var(--red);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.08s ease;
+      text-decoration: none;
+      display: inline-block;
+      text-align: center;
+    }
+
+    .btn-primary:hover {
+      background: var(--red-dark);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary:focus-visible {
+      outline: 3px solid rgba(206, 32, 32, 0.35);
+      outline-offset: 2px;
+    }
+
+    .form-footer {
+      margin-top: 26px;
+      padding-top: 16px;
+      border-top: 1px solid #E5EAF1;
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 720px) {
+      .login-shell {
+        grid-template-columns: 1fr;
+        max-width: 440px;
+      }
+
+      .brand-panel {
+        padding: 34px 24px 28px;
+      }
+
+      .logo-badge {
+        width: 82px;
+        height: 82px;
+        margin-bottom: 14px;
+      }
+
+      .brand-acronym {
+        font-size: 1.9rem;
+      }
+
+      .brand-divider,
+      .brand-caption {
+        display: none;
+      }
+
+      .form-panel {
+        padding: 32px 26px;
+      }
+    }
+  </style>
 </head>
 <body>
-    
-    <h1>⚕️ Staff Login</h1>
+  <main class="login-shell">
+    <section class="brand-panel" aria-label="MSMS branding">
+      <div class="logo-badge">
+        <svg width="72" height="72" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MSMS Logo">
+          <g transform="rotate(-45 60 60)">
+            <rect x="44" y="13" width="32" height="94" rx="16" fill="none" stroke="#CE2020" stroke-width="9"/>
+          </g>
+          <g transform="rotate(45 60 60)">
+            <rect x="44" y="13" width="32" height="94" rx="16" fill="none" stroke="#FFFFFF" stroke-width="15"/>
+            <rect x="44" y="13" width="32" height="94" rx="16" fill="none" stroke="#0B1F3A" stroke-width="9"/>
+          </g>
+          <rect x="50" y="38" width="20" height="44" rx="5" fill="#FFFFFF"/>
+          <rect x="38" y="50" width="44" height="20" rx="5" fill="#FFFFFF"/>
+          <rect x="53.5" y="41.5" width="13" height="37" rx="2" fill="#CE2020"/>
+          <rect x="41.5" y="53.5" width="37" height="13" rx="2" fill="#CE2020"/>
+        </svg>
+      </div>
+      <div class="brand-acronym">MSMS</div>
+      <div class="brand-full">Medical Store Management Software</div>
+      <div class="brand-divider"></div>
+      <p class="brand-caption">
+        Inventory tracking, expiry monitoring, POS billing, and printable invoices.
+      </p>
+    </section>
 
-    {% if form.errors %}
-        <p style="color: red;">
-            Your username and password didn't match. Please try again.
-        </p>
-    {% endif %}
+    <section class="form-panel">
+      <h1 class="form-heading">Staff Login</h1>
+      <p class="form-subheading">Sign in with your account to access the store dashboard.</p>
 
-    {% if next %}
+      {% if form.errors %}
+        <div class="alert alert-error" role="alert">
+          Invalid username or password. Please check your details and try again.
+        </div>
+      {% endif %}
+
+      {% if next and not form.errors %}
         {% if user.is_authenticated %}
-            <p>Your account doesn't have access to this page. To proceed, please log in with an account that has access.</p>
+          <div class="alert alert-info">
+            You are signed in as <strong>{{ user.username }}</strong>, which does not have permission to open that page.
+          </div>
+          <a class="btn-primary" href="/">Return to Dashboard</a>
         {% else %}
-            <p>Please log in to see this page.</p>
+          <div class="alert alert-info">
+            Please sign in to continue.
+          </div>
         {% endif %}
-    {% endif %}
+      {% endif %}
 
-    <form method="post" action="{% url 'login' %}">
-        {% csrf_token %}
-        
-        <table>
-            <tr>
-                <td>{{ form.username.label_tag }}</td>
-                <td>{{ form.username }}</td>
-            </tr>
-            <tr>
-                <td>{{ form.password.label_tag }}</td>
-                <td>{{ form.password }}</td>
-            </tr>
-        </table>
-        
-        <input type="submit" value="Login">
-        <input type="hidden" name="next" value="{{ next }}">
-    </form>
-    
-    <p>
-        If you are the system administrator, use the credentials created via `createsuperuser`.
-    </p>
+      {% if not next or not user.is_authenticated %}
+        <form method="post" action="{% url 'login' %}" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ next }}">
 
+          <div class="field">
+            <label for="id_username">Username</label>
+            <input
+              type="text"
+              name="username"
+              id="id_username"
+              value="{{ form.username.value|default_if_none:'' }}"
+              placeholder="Enter your username"
+              autocomplete="username"
+              autofocus
+              required
+            >
+          </div>
+
+          <div class="field">
+            <label for="id_password">Password</label>
+            <div class="input-wrap">
+              <input
+                type="password"
+                name="password"
+                id="id_password"
+                class="has-toggle"
+                placeholder="Enter your password"
+                autocomplete="current-password"
+                required
+              >
+              <button
+                type="button"
+                id="togglePassword"
+                class="toggle-password"
+                aria-label="Show password"
+                aria-pressed="false"
+                title="Show or hide password"
+              >
+                <svg id="eyeOpen" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <svg id="eyeClosed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;" aria-hidden="true">
+                  <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94"/>
+                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 7 11 7a21.85 21.85 0 0 1-3.17 4.49"/>
+                  <line x1="1" y1="1" x2="23" y2="23"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary">Sign In</button>
+        </form>
+      {% endif %}
+
+        <footer class="form-footer">
+          Authorized store staff only. Contact your administrator for account access.<br>
+          <a href="{% url 'admin:index' %}" style="color: #0B1F3A; font-weight: 600; text-decoration: none; display: inline-block; margin-top: 8px;">Go to Admin Panel</a>
+        </footer>
+      </section>
+    </main>
+
+  <script>
+    (function () {
+      const btn = document.getElementById("togglePassword");
+      const input = document.getElementById("id_password");
+      const eyeOpen = document.getElementById("eyeOpen");
+      const eyeClosed = document.getElementById("eyeClosed");
+      if (!btn || !input || !eyeOpen || !eyeClosed) return;
+
+      btn.addEventListener("click", function () {
+        const isHidden = input.type === "password";
+        input.type = isHidden ? "text" : "password";
+        eyeOpen.style.display = isHidden ? "none" : "block";
+        eyeClosed.style.display = isHidden ? "block" : "none";
+        btn.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
+        btn.setAttribute("aria-pressed", String(isHidden));
+      });
+    })();
+  </script>
 </body>
 </html>
