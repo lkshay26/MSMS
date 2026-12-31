@@ -40,3 +40,14 @@ Output/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+msms.ico
+launcher.py
+
+keygen.py
+private_key.pem
+public_key.txt
+*.pem
+license.dat
+license_guard.py
+setup_msms.iss
