@@ -27,7 +27,7 @@ staticfiles/
 media/
 *.log
 
-# Desktop packaging build artifacts (for the future .exe step)
+# Desktop packaging build artifacts
 build/
 dist/
 Output/
