@@ -2,13 +2,47 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Invoice {{ sale.invoice_number }} - Medical Store Management</title>
+    <title>Invoice {{ sale.invoice_no }} - {{ store_profile.store_name|default:"Store" }}</title>
     <style>
         body {
             font-family: Arial, sans-serif;
             margin: 20px;
             background-color: #f4f7f6;
             color: #222;
+        }
+        .bill-brand {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            padding-bottom: 12px;
+            margin-bottom: 14px;
+            border-bottom: 2px solid #0B1F3A;
+        }
+        .bill-logo {
+            width: 56px;
+            height: 56px;
+            flex-shrink: 0;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        .bill-store-name {
+            text-transform: uppercase;
+            text-align: center;
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: #0B1F3A;
+            margin: 0 0 2px;
+        }
+        .bill-store-meta {
+            text-align: center;
+            font-size: 0.85rem;
+            color: #334155;
+            line-height: 1.45;
+        }
+        .bill-gst {
+            font-weight: 700;
+            color: #CE2020;
         }
         .flash-msg {
             max-width: 780px;
@@ -132,7 +166,7 @@
         }
 
         @media print {
-            @page { margin: 12mm; }
+            @page { margin: 0; }
             body { background: #fff; margin: 0; }
             .no-print { display: none !important; }
             .invoice-card {
@@ -157,6 +191,41 @@
         </div>
     {% endif %}
 
+    <header class="bill-brand">
+        <svg class="bill-logo" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MSMS Logo">
+            <g transform="rotate(-45 60 60)">
+            <rect x="44" y="13" width="32" height="94" rx="16" fill="none" stroke="#CE2020" stroke-width="9"/>
+            </g>
+            <g transform="rotate(45 60 60)">
+            <rect x="44" y="13" width="32" height="94" rx="16" fill="none" stroke="#FFFFFF" stroke-width="15"/>
+            <rect x="44" y="13" width="32" height="94" rx="16" fill="none" stroke="#0B1F3A" stroke-width="9"/>
+            </g>
+            <rect x="50" y="38" width="20" height="44" rx="5" fill="#FFFFFF"/>
+            <rect x="38" y="50" width="44" height="20" rx="5" fill="#FFFFFF"/>
+            <rect x="53.5" y="41.5" width="13" height="37" rx="2" fill="#CE2020"/>
+            <rect x="41.5" y="53.5" width="37" height="13" rx="2" fill="#CE2020"/>
+        </svg>
+        <div>
+            <h1 class="bill-store-name">{{ store_profile.store_name|default:"Medical Store" }}</h1>
+            <div class="bill-store-meta">
+            {% if store_profile.address %}
+                <div>{{ store_profile.address|linebreaksbr }}</div>
+            {% endif %}
+            {% if store_profile.contact_number %}
+                <div>Contact: {{ store_profile.contact_number }}</div>
+            {% endif %}
+            {% if store_profile.gst_number %}
+                <div class="bill-gst">GSTIN: {{ store_profile.gst_number }}</div>
+            {% endif %}
+            </div>
+        </div>
+        <div class="invoice-meta-top">
+            <h2>INVOICE</h2>
+            <div><strong>Invoice No:</strong> {{ sale.invoice_number }}</div>
+            <div><strong>Date:</strong> {{ sale.sale_date|date:"d M Y, h:i A" }}</div>
+        </div>
+    </header>
+
     <div class="action-bar no-print">
         <button type="button" class="btn btn-print" onclick="window.print();">Print / Save PDF</button>
         <a class="btn btn-new" href="{% url 'process_sale' %}">+ New Sale (POS)</a>
@@ -164,18 +233,6 @@
     </div>
 
     <div class="invoice-card">
-        <div class="invoice-header">
-            <div>
-                <h1 class="store-title">Medical Store Management System</h1>
-                <p class="store-sub">Pharmacy Retail Cash Memo / Invoice</p>
-            </div>
-            <div class="invoice-meta-top">
-                <h2>INVOICE</h2>
-                <div><strong>Invoice No:</strong> {{ sale.invoice_number }}</div>
-                <div><strong>Date:</strong> {{ sale.sale_date|date:"d M Y, h:i A" }}</div>
-            </div>
-        </div>
-
         <div class="meta-grid">
             <div>
                 <span class="meta-label">Cashier</span>

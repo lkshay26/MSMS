@@ -1,21 +1,70 @@
 import os
+import secrets
+import sys
 from pathlib import Path
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
-BASE_DIR = Path(__file__).resolve().parent.parent
+IS_FROZEN = getattr(sys, "frozen", False)
+
+# Bundle folder (templates/, staticfiles/, and bundled code when frozen)
+if IS_FROZEN:
+    BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(sys.executable).resolve().parent))
+else:
+    BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Persistent writable folder (database, secret key, and logs)
+if IS_FROZEN:
+    if os.name == "nt":
+        DATA_DIR = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local")) / "MSMS"
+    else:
+        DATA_DIR = Path(os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share")) / "MSMS"
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+else:
+    DATA_DIR = BASE_DIR
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
+def _load_secret_key():
+    env_key = os.environ.get("DJANGO_SECRET_KEY")
+    if env_key:
+        return env_key
+    if IS_FROZEN:
+        key_file = DATA_DIR / ".secret_key"
+        if key_file.exists():
+            stored = key_file.read_text(encoding="utf-8").strip()
+            if stored:
+                return stored
+        generated = secrets.token_urlsafe(50)
+        key_file.write_text(generated, encoding="utf-8")
+        return generated
+    return "django-insecure-local-dev-only"
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-i%yjb36)8e05l)hmt1*3vhzm&=&9*d%hvya22t&_ev2r2^@0=%'
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+SECRET_KEY = _load_secret_key()
+DEBUG = False if IS_FROZEN else (os.environ.get("DJANGO_DEBUG", "True").lower() == "true")
 
-ALLOWED_HOSTS = []
+_MSMS_PORT = os.environ.get("MSMS_PORT", "8000")
+ALLOWED_HOSTS = [
+    h.strip()
+    for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
+    if h.strip()
+]
+CSRF_TRUSTED_ORIGINS = [
+    f"http://127.0.0.1:{_MSMS_PORT}",
+    f"http://localhost:{_MSMS_PORT}",
+]
 
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": DATA_DIR / "db.sqlite3",
+    }
+}
+
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+LOGIN_URL = "/login/"
+LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "/login/"
 
 # Application definition
 
@@ -31,6 +80,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -52,24 +102,13 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                "inventory.context_processors.store_profile",
             ],
         },
     },
 ]
 
 WSGI_APPLICATION = 'MSMS.wsgi.application'
-
-
-# Database
-# https://docs.djangoproject.com/en/5.2/ref/settings/#databases
-
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
-}
-
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
@@ -102,16 +141,3 @@ USE_I18N = True
 USE_TZ = True
 
 
-# Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/5.2/howto/static-files/
-
-STATIC_URL = 'static/'
-
-# Default primary key field type
-# https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
-
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-
-LOGIN_URL = '/login/'  # Redirects to the login page if not authenticated
-LOGIN_REDIRECT_URL = '/'  # Redirects to the dashboard after successful login
-LOGOUT_REDIRECT_URL = '/login' # Define a custom login/logout view later

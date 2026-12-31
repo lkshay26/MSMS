@@ -2,10 +2,44 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
 from django.utils import timezone
 
+class StoreProfile(models.Model):
+    store_name = models.CharField(max_length=150)
+    address = models.TextField(max_length=400)
+    contact_number = models.CharField(max_length=20)
+    gst_number = models.CharField(
+        "GST No.",
+        max_length=15,
+        blank=True,
+        default="",
+        validators=[
+            RegexValidator(
+                regex=r"^[0-9A-Za-z]{15}$",
+                message="GST No. must be 15 alphanumeric characters.",
+            )
+        ],
+        help_text="Optional. Leave blank until GST registration is issued.",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Store Profile"
+        verbose_name_plural = "Store Profile"
+
+    def save(self, *args, **kwargs):
+        # Enforce a single store profile row (pk=1)
+        self.pk = 1
+        self.store_name = self.store_name.strip()
+        self.address = self.address.strip()
+        self.contact_number = self.contact_number.strip()
+        self.gst_number = (self.gst_number or "").strip().upper()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.store_name
 
 # --- Supplier Model ---
 class Supplier(models.Model):
@@ -123,6 +157,7 @@ class Sale(models.Model):
     def __str__(self):
         label = self.invoice_number or f"Sale #{self.id}"
         return f"{label} on {self.sale_date.strftime('%Y-%m-%d')}"
+    id = None
 
 
 # --- Sale Item (Details of what was sold) ---

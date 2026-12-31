@@ -1,6 +1,6 @@
 # inventory/admin.py
 from django.contrib import admin
-from .models import Medicine, Supplier, Sale, SaleItem
+from .models import Medicine, Supplier, Sale, SaleItem, StoreProfile
 
 # --- Customize Admin Display for Medicine ---
 @admin.register(Medicine)
@@ -35,6 +35,38 @@ class SaleAdmin(admin.ModelAdmin):
     list_filter = ('payment_method', 'sale_date', 'cashier')
     readonly_fields = ('invoice_number', 'idempotency_key', 'sale_date', 'cashier', 'payment_method', 'total_amount', 'amount_paid', 'change_due')
     inlines = [SaleItemInline]
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+    
+
+@admin.register(StoreProfile)
+class StoreProfileAdmin(admin.ModelAdmin):
+    list_display = ("store_name", "contact_number", "gst_number", "updated_at")
+    fieldsets = (
+        (
+            "Store Information",
+            {"fields": ("store_name", "address", "contact_number")},
+        ),
+        (
+            "Tax Details (Optional)",
+            {"fields": ("gst_number",)},
+        ),
+    )
+
+    def has_module_permission(self, request):
+        return bool(request.user.is_active and request.user.is_superuser)
+
+    def has_view_permission(self, request, obj=None):
+        return bool(request.user.is_active and request.user.is_superuser)
+
+    def has_change_permission(self, request, obj=None):
+        return bool(request.user.is_active and request.user.is_superuser)
+
+    def has_add_permission(self, request):
+        if not (request.user.is_active and request.user.is_superuser):
+            return False
+        return not StoreProfile.objects.exists()
 
     def has_delete_permission(self, request, obj=None):
         return False
